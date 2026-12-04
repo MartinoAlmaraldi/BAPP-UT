@@ -125,7 +125,12 @@ export default function MarInfoForm({ marId, defaultValues }: MarInfoFormProps) 
     const data = toDb(getValues(), mekanikLain);
 
     // Nama dan NRP terisi otomatis dari profil, jadi tidak dihitung
-    if ([data.tanggal, data.nama_customer, data.unit_model, data.unit_serial_no].every((v) => v === null)) {
+
+    const onlyDefaultDate =
+      !marId &&
+      data.tanggal === defaultValues?.tanggal;
+
+    if ([onlyDefaultDate ? null : data.tanggal, data.tanggal, data.nama_customer, data.unit_model, data.unit_serial_no].every((v) => v === null)) {
       setError('Isi minimal satu kolom (tanggal, customer, atau unit) untuk menyimpan draft.');
       return;
     }

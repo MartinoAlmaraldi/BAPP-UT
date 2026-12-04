@@ -4,6 +4,7 @@ import FlowHeader from '@/components/flow/FlowHeader';
 import FlowFooter from '@/components/flow/FlowFooter';
 import MarInfoForm from '@/components/mar/MarInfoForm';
 import '@/styles/pages/flow.css';
+import { todayWita } from '@/lib/date';
 
 export default async function NewMarPage() {
   const supabase = await createServerClient();
@@ -21,7 +22,7 @@ export default async function NewMarPage() {
       <main className="flow">
         <div className="flow__inner">
           <p className="flow-step">Langkah 1 dari 3 &bull; Informasi mekanik &amp; unit</p>
-          <MarInfoForm defaultValues={{ nama: profile?.name ?? '', nrp: profile?.nrp ?? '' }} />
+          <MarInfoForm defaultValues={{ nama: profile?.name ?? '', nrp: profile?.nrp ?? '', tanggal: todayWita(),}} />
         </div>
         <FlowFooter />
       </main>

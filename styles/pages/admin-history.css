@@ -1,4 +1,6 @@
-/* Penyesuaian halaman History admin (memakai gaya History mekanik + daftar admin) */
+
+/* ===== History Admin ===== */
+
 .history__inner .admin__list {
   margin-top: 20px;
 }
@@ -10,21 +12,19 @@
   color: #9a9a9a;
 }
 
-@media (min-width: 1024px) {
-  .history__inner .admin-table {
-    margin-top: 20px;
-  }
-}
+/* Filter mekanik */
 
-/* Penanda filter mekanik */
 .history__chip {
   margin-top: 16px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+
   padding: 6px 12px;
+
   border: 1px solid var(--color-line);
   border-radius: 999px;
+
   background: #ffffff;
   font-size: 13px;
 }
@@ -32,4 +32,474 @@
 .history__chip a {
   color: var(--color-gray-text);
   text-decoration: none;
+}
+
+/* ===== Filter status dan Log Admin ===== */
+
+.admin-history__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  margin-top: 20px;
+}
+
+.admin-history__toolbar .history__filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  flex: 1;
+  min-width: 0;
+
+  margin-top: 0;
+  padding-bottom: 0;
+
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.admin-history__toolbar .history__filters::-webkit-scrollbar {
+  display: none;
+}
+
+.admin-history__toolbar .filter-pill {
+  flex: none;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 32px;
+  padding: 6px 12px;
+
+  box-sizing: border-box;
+
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Tombol Log Admin */
+
+.admin-history__activity {
+  flex: none;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  min-height: 32px;
+  padding: 6px 10px;
+
+  box-sizing: border-box;
+
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: var(--color-text);
+
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+
+  transition: background 0.15s ease;
+}
+
+.admin-history__activity svg {
+  flex: none;
+}
+
+.admin-history__activity:hover {
+  background: #f5f5f5;
+}
+
+.admin-history__activity:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ===== Filter tanggal ===== */
+
+.admin-history__filter {
+  margin-top: 16px;
+  padding: 16px;
+
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+
+  background: #ffffff;
+}
+
+.admin-history__filter-title {
+  margin-bottom: 12px;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-history__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.admin-history__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  min-width: 0;
+}
+
+.admin-history__field label {
+  font-size: 12px;
+  color: var(--color-gray-text);
+}
+
+.admin-history__field input {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: var(--color-text);
+
+  font: inherit;
+  font-size: 13px;
+}
+
+.admin-history__field input:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+/* Tombol filter */
+
+.admin-history__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+
+  margin-top: 14px;
+}
+
+.admin-history__reset,
+.admin-history__apply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 38px;
+  padding: 8px 20px;
+
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-history__reset {
+  background: #ffffff;
+  color: var(--color-text);
+}
+
+.admin-history__reset:hover {
+  background: #f5f5f5;
+}
+
+.admin-history__apply {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #000000;
+}
+
+.admin-history__apply:hover {
+  filter: brightness(0.96);
+}
+
+/* Jumlah dokumen */
+
+.admin-history__count {
+  margin-top: 18px;
+  font-size: 12px;
+  color: var(--color-gray-text);
+}
+
+/* Nomor WO pada tabel desktop */
+
+.admin-table__wo {
+  display: block;
+  margin-top: 4px;
+
+  font-size: 11px;
+  font-weight: 400;
+
+  color: var(--color-gray-text);
+  overflow-wrap: anywhere;
+}
+
+/* Pesan kesalahan */
+
+.admin-history__error {
+  margin-top: 16px;
+  padding: 12px;
+
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  font-size: 13px;
+}
+
+/* ===== Pagination ===== */
+
+.admin-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  margin-top: 24px;
+  padding-bottom: 12px;
+}
+
+.admin-pagination__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+
+  min-height: 38px;
+  padding: 8px 12px;
+
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+
+  background: #ffffff;
+  color: var(--color-text);
+
+  font-size: 12px;
+  font-weight: 500;
+
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+a.admin-pagination__button:hover {
+  border-color: var(--color-primary);
+}
+
+.admin-pagination__button--disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-pagination__info {
+  padding: 8px 4px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ===== Riwayat tindakan admin ===== */
+
+.admin-activity__description {
+  margin-top: 20px;
+
+  font-size: 13px;
+  line-height: 1.6;
+
+  color: var(--color-gray-text);
+}
+
+.admin-activity__list {
+  display: grid;
+  gap: 12px;
+
+  margin-top: 16px;
+}
+
+.admin-activity__card {
+  padding: 16px;
+
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+
+  background: #ffffff;
+}
+
+.admin-activity__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+
+  border-bottom: 1px solid var(--color-line);
+}
+
+.admin-activity__kind {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+
+  color: var(--color-gray-text);
+}
+
+.admin-activity__title {
+  margin-top: 4px;
+
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.admin-activity__action {
+  flex: none;
+
+  padding: 5px 10px;
+  border-radius: 6px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-activity__info {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-activity__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.admin-activity__label {
+  flex: 0 0 42%;
+  color: var(--color-gray-text);
+}
+
+.admin-activity__value {
+  flex: 1;
+  min-width: 0;
+
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.admin-activity__id {
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+/* ===== Responsive ===== */
+
+@media (max-width: 480px) {
+  .admin-history__toolbar {
+    gap: 6px;
+  }
+
+  .admin-history__toolbar .history__filters {
+    gap: 5px;
+  }
+
+  .admin-history__toolbar .filter-pill {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .admin-history__activity {
+    padding: 6px 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .admin-history__activity svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 359px) {
+  .admin-history__dates {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-pagination {
+    gap: 5px;
+  }
+
+  .admin-pagination__button {
+    padding: 7px 8px;
+    font-size: 11px;
+  }
+
+  .admin-history__activity svg {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .admin-history__filter {
+    padding: 20px;
+  }
+
+  .admin-history__dates {
+    gap: 16px;
+  }
+
+  .admin-activity__card {
+    padding: 20px;
+  }
+
+  .admin-history__toolbar .history__filters {
+    gap: 12px;
+  }
+
+  .admin-history__toolbar .filter-pill {
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+  .admin-history__activity {
+    padding: 7px 14px;
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .history__inner .admin-table {
+    margin-top: 20px;
+  }
 }

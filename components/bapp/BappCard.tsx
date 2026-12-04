@@ -1,4 +1,6 @@
+
 import StatusBadge from './StatusBadge';
+import DeleteDraftButton from './DeleteDraftButton';
 import '@/styles/components/bapp/bapp-card.css';
 
 interface BappCardProps {
@@ -9,52 +11,100 @@ interface BappCardProps {
     status: string;
     created_at: string;
   };
-  /** Tujuan link. Kalau kosong, ditentukan dari status (alur mekanik). */
+
   href?: string;
-  /** Teks tambahan sebelum tanggal, misalnya nama mekanik (dipakai admin). */
   by?: string;
-  /** Jenis dokumen, menentukan rute default. */
   kind?: 'bapp' | 'mar';
-  /** Tampilkan label jenis (BAPP / MAR) di depan judul, dipakai di dashboard admin. */
   showKind?: boolean;
+  allowDeleteDraft?: boolean;
 }
 
-export default function BappCard({ bapp, href, by, kind = 'bapp', showKind = false }: BappCardProps) {
-  const link = href ?? getHrefByStatus(bapp.id, bapp.status, kind);
-  const tanggal = new Date(bapp.created_at).toLocaleDateString('id-ID', {
+export default function BappCard({
+  bapp,
+  href,
+  by,
+  kind = 'bapp',
+  showKind = false,
+  allowDeleteDraft = false,
+}: BappCardProps) {
+  const link =
+    href ?? getHrefByStatus(bapp.id, bapp.status, kind);
+
+  const tanggal = new Date(
+    bapp.created_at
+  ).toLocaleDateString('id-ID', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 
-  return (
+  const card = (
     <a href={link} className="bapp-card">
       <div>
         <p className="bapp-card__title">
-          {showKind && <span className={'doc-tag doc-tag--' + kind}>{kind === 'mar' ? 'MAR' : 'BAPP'}</span>}
-          {bapp.unit_model ?? '(belum diisi)'} &bull; {bapp.nama_customer ?? '(belum diisi)'}
+          {showKind && (
+            <span className={'doc-tag doc-tag--' + kind}>
+              {kind === 'mar' ? 'MAR' : 'BAPP'}
+            </span>
+          )}
+
+          {bapp.unit_model ?? '(belum diisi)'} &bull;{' '}
+          {bapp.nama_customer ?? '(belum diisi)'}
         </p>
-        <p className="bapp-card__date">{by ? `${by} \u2022 ${tanggal}` : tanggal}</p>
+
+        <p className="bapp-card__date">
+          {by ? `${by} \u2022 ${tanggal}` : tanggal}
+        </p>
       </div>
+
       <StatusBadge status={bapp.status} />
     </a>
   );
+
+  if (!allowDeleteDraft || bapp.status !== 'draft') {
+    return card;
+  }
+
+  return (
+    <div className="bapp-card__with-actions">
+      {card}
+
+      <DeleteDraftButton
+        id={bapp.id}
+        kind={kind}
+      />
+    </div>
+  );
 }
 
-function getHrefByStatus(id: string, status: string, kind: 'bapp' | 'mar'): string {
+function getHrefByStatus(
+  id: string,
+  status: string,
+  kind: 'bapp' | 'mar'
+): string {
   if (kind === 'mar') {
-    if (status === 'draft') return `/mar/${id}/detail`;
-    if (status === 'signed_mekanik') return `/mar/${id}/customer`;
+    if (status === 'draft') {
+      return `/mar/${id}/detail`;
+    }
+
+    if (status === 'signed_mekanik') {
+      return `/mar/${id}/customer`;
+    }
+
     return `/mar/${id}/result`;
   }
+
   switch (status) {
     case 'draft':
       return `/bapp/${id}/jobdesc`;
+
     case 'signed_mekanik':
       return `/bapp/${id}/customer`;
+
     case 'completed':
     case 'reviewed':
       return `/bapp/${id}/result`;
+
     default:
       return `/bapp/${id}/preview`;
   }

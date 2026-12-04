@@ -4,6 +4,7 @@ import FlowHeader from '@/components/flow/FlowHeader';
 import FlowFooter from '@/components/flow/FlowFooter';
 import UnitDataForm from '@/components/form/UnitDataForm';
 import '@/styles/pages/flow.css';
+import { todayWita } from '@/lib/date';
 
 export default async function NewBappPage() {
   const supabase = await createServerClient();
@@ -20,7 +21,9 @@ export default async function NewBappPage() {
       <main className="flow">
         <div className="flow__inner">
           <p className="flow-step">Langkah 1 dari 3 &bull; Info umum &amp; data unit</p>
-          <UnitDataForm />
+          <UnitDataForm
+           defaultValues={{
+           tanggal_penyerahan: todayWita(),}}/>
         </div>
         <FlowFooter />
       </main>

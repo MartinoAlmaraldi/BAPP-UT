@@ -110,7 +110,7 @@ export default async function HistoryPage({ searchParams }: HistoryPageProps) {
 
           <div className="history__list">
             {bappList?.map((bapp) => (
-              <BappCard key={bapp.id} bapp={bapp} kind={type} />
+              <BappCard key={bapp.id} bapp={bapp} kind={type} allowDeleteDraft/>
             ))}
           </div>
           {bappList?.length === 0 && <p className="history__empty">Tidak ada {label} ditemukan</p>}
