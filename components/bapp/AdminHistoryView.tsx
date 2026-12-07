@@ -34,6 +34,8 @@ interface AdminHistoryViewProps {
   error?: string | null;
 }
 
+const PAGE_SIZE = 20;
+
 const FILTERS: {
   label: string;
   value: BappStatus | undefined;
@@ -151,6 +153,18 @@ export default function AdminHistoryView({
     mekanikId: mekanikFilter?.id,
   };
 
+  const start = (page - 1) * PAGE_SIZE;
+
+  const firstRow =
+    rows.length > 0
+      ? start + 1
+      : 0;
+
+  const lastRow =
+    rows.length > 0
+      ? start + rows.length
+      : 0;
+
   return (
     <div className="app-shell">
       <AppHeader>
@@ -225,7 +239,8 @@ export default function AdminHistoryView({
           <div className="admin-history__toolbar">
             <div className="history__filters">
               {FILTERS.map((f) => {
-                const isActive = status === f.value;
+                const isActive =
+                  status === f.value;
 
                 return (
                   <a
@@ -342,7 +357,8 @@ export default function AdminHistoryView({
 
           {!error && (
             <p className="admin-history__count">
-              {totalRows} dokumen {label} ditemukan
+              Menampilkan {firstRow}–{lastRow} dari{' '}
+              {totalRows} dokumen {label}
             </p>
           )}
 
@@ -397,9 +413,9 @@ export default function AdminHistoryView({
             </p>
           )}
 
-          {/* Pagination */}
+          {/* Pagination selalu ditampilkan */}
 
-          {!error && totalPages > 1 && (
+          {!error && (
             <nav
               className="admin-pagination"
               aria-label="Navigasi halaman dokumen"
@@ -417,7 +433,10 @@ export default function AdminHistoryView({
                   Sebelumnya
                 </a>
               ) : (
-                <span className="admin-pagination__button admin-pagination__button--disabled">
+                <span
+                  className="admin-pagination__button admin-pagination__button--disabled"
+                  aria-disabled="true"
+                >
                   <ChevronLeft />
                   Sebelumnya
                 </span>
@@ -440,7 +459,10 @@ export default function AdminHistoryView({
                   <ChevronRight />
                 </a>
               ) : (
-                <span className="admin-pagination__button admin-pagination__button--disabled">
+                <span
+                  className="admin-pagination__button admin-pagination__button--disabled"
+                  aria-disabled="true"
+                >
                   Berikutnya
                   <ChevronRight />
                 </span>
