@@ -1,29 +1,34 @@
 
-import Image from 'next/image';
 import { createServerClient } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
-import AppHeader from '@/components/layout/AppHeader';
-import BappCard from '@/components/bapp/BappCard';
-import BottomNav from '@/components/layout/BottomNav';
-import DocTypeToggle, {
-  parseDocType,
-  type DocType,
-} from '@/components/layout/DocTypeToggle';
+import AdminHistoryView from '@/components/bapp/AdminHistoryView';
+import type { AdminBappRow } from '@/components/bapp/AdminBappTable';
+import { parseDocType } from '@/components/layout/DocTypeToggle';
 import type { BappStatus } from '@/types/bapp';
 
-import '@/styles/pages/history.css';
-import '@/styles/pages/admin-history.css';
-
-interface HistoryPageProps {
+interface AdminHistoryPageProps {
   searchParams: Promise<{
     status?: string | string[];
     q?: string | string[];
+    mekanik?: string | string[];
     type?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
     page?: string | string[];
   }>;
 }
 
-const PAGE_SIZE = 20;
+interface HistoryDocument {
+  id: string;
+  unit_model: string | null;
+  nama_customer: string | null;
+  status: string;
+  created_at: string;
+  mekanik_id: string | null;
+  work_date: string | null;
+  wo_number?: string | null;
+  owner: { name: string } | { name: string }[] | null;
+}
 
 const VALID_STATUS: BappStatus[] = [
   'draft',
@@ -31,15 +36,10 @@ const VALID_STATUS: BappStatus[] = [
   'completed',
 ];
 
-const FILTERS: {
-  label: string;
-  value: BappStatus | undefined;
-}[] = [
-  { label: 'Semua', value: undefined },
-  { label: 'Draft', value: 'draft' },
-  { label: 'Sign mekanik', value: 'signed_mekanik' },
-  { label: 'Selesai', value: 'completed' },
-];
+const PAGE_SIZE = 20;
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function first(
   value: string | string[] | undefined
@@ -47,6 +47,22 @@ function first(
   return Array.isArray(value)
     ? (value[0] ?? '')
     : (value ?? '');
+}
+
+function validDate(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return '';
+  }
+
+  const date = new Date(value + 'T00:00:00Z');
+
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+
+  return date.toISOString().slice(0, 10) === value
+    ? value
+    : '';
 }
 
 function parsePage(value: string): number {
@@ -57,88 +73,100 @@ function parsePage(value: string): number {
     : 1;
 }
 
-function buildHref(
-  status: BappStatus | undefined,
-  q: string,
-  type: DocType,
-  page = 1
-): string {
-  const search = new URLSearchParams();
-
-  if (type === 'mar') {
-    search.set('type', 'mar');
-  }
-
-  if (status) {
-    search.set('status', status);
-  }
-
-  if (q) {
-    search.set('q', q);
-  }
-
-  if (page > 1) {
-    search.set('page', String(page));
-  }
-
-  const qs = search.toString();
-
-  return qs
-    ? `/history?${qs}`
-    : '/history';
-}
-
-export default async function HistoryPage({
+export default async function AdminHistoryPage({
   searchParams,
-}: HistoryPageProps) {
+}: AdminHistoryPageProps) {
   const params = await searchParams;
 
   const type = parseDocType(params.type);
-  const label = type === 'mar' ? 'MAR' : 'BAPP';
-
   const supabase = await createServerClient();
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) {
-    redirect('/login');
+  if (!user) redirect('/login');
+
+  const { data: profile } = await supabase
+    .from('users')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  if (profile?.role !== 'admin') {
+    redirect('/history');
   }
 
   // Filter status
-
   const rawStatus = first(params.status);
 
   const status = VALID_STATUS.find(
     (s) => s === rawStatus
   );
 
-  // Sanitasi input pencarian
-
+  // Sanitasi karakter khusus PostgREST
   const q = first(params.q)
     .replace(/[%*,()"'\\]/g, ' ')
     .trim()
     .slice(0, 100);
 
-  // Pagination
+  // Filter rentang tanggal
+  const from = validDate(first(params.from));
+  const to = validDate(first(params.to));
 
+  const dateError =
+    from && to && from > to
+      ? 'Tanggal awal tidak boleh melebihi tanggal akhir.'
+      : null;
+
+  // Pagination
   const page = parsePage(first(params.page));
 
   const start = (page - 1) * PAGE_SIZE;
   const end = start + PAGE_SIZE - 1;
 
-  // Ambil dokumen milik mekanik yang sedang login
+  // Filter mekanik
+  const rawMekanik = first(params.mekanik);
+
+  const mekanikId = UUID.test(rawMekanik)
+    ? rawMekanik
+    : '';
+
+  let mekanikFilter: {
+    id: string;
+    name: string;
+  } | null = null;
+
+  if (mekanikId) {
+    const { data: mekanik } = await supabase
+      .from('users')
+      .select('id, name')
+      .eq('id', mekanikId)
+      .maybeSingle();
+
+    mekanikFilter = {
+      id: mekanikId,
+      name: mekanik?.name ?? 'Mekanik',
+    };
+  }
+
+  // Tanggal yang digunakan mengikuti jenis dokumen.
+  const dateColumn =
+    type === 'mar'
+      ? 'tanggal'
+      : 'tanggal_penyerahan';
+
+  // WO hanya tersedia pada MAR.
+  const columns =
+    type === 'mar'
+      ? 'id, unit_model, nama_customer, status, created_at, mekanik_id, work_date:tanggal, wo_number, owner:users(name), matched_mechanic:users()'
+      : 'id, unit_model, nama_customer, status, created_at, mekanik_id, work_date:tanggal_penyerahan, owner:users(name), matched_mechanic:users()';
 
   let query = supabase
     .from(type)
-    .select(
-      'id, unit_model, nama_customer, status, created_at',
-      {
-        count: 'exact',
-      }
-    )
-    .eq('mekanik_id', user.id)
+    .select(columns, {
+      count: 'exact',
+    })
     .is('deleted_at', null)
     .order('created_at', {
       ascending: false,
@@ -148,8 +176,9 @@ export default async function HistoryPage({
     });
 
   // Filter status dokumen
-
   if (status) {
+    // Kompatibilitas BAPP lama yang masih
+    // menggunakan status reviewed.
     if (
       type === 'bapp' &&
       status === 'completed'
@@ -163,18 +192,67 @@ export default async function HistoryPage({
     }
   }
 
-  // Pencarian dokumen
-
-  if (q) {
-    query = query.or(
-      `unit_model.ilike.%${q}%,nama_customer.ilike.%${q}%`
+  // Filter berdasarkan mekanik
+  if (mekanikId) {
+    query = query.eq(
+      'mekanik_id',
+      mekanikId
     );
   }
 
-  // Batasi hasil query sesuai halaman aktif
+  // Filter tanggal pekerjaan/penyerahan
+  if (from) {
+    query = query.gte(dateColumn, from);
+  }
+
+  if (to) {
+    query = query.lte(dateColumn, to);
+  }
+
+  // Pencarian dokumen
+  if (q) {
+    const conditions = [
+      `unit_model.ilike.%${q}%`,
+      `nama_customer.ilike.%${q}%`,
+      'matched_mechanic.not.is.null',
+    ];
+
+    // Hanya MAR yang memiliki kolom WO.
+    if (type === 'mar') {
+      conditions.push(
+        `wo_number.ilike.%${q}%`
+      );
+    }
+
+    query = query
+      .ilike(
+        'matched_mechanic.name',
+        `%${q}%`
+      )
+      .or(conditions.join(','));
+  }
+
+  // Jangan jalankan query jika tanggal tidak valid.
+  if (dateError) {
+    return (
+      <AdminHistoryView
+        type={type}
+        status={status}
+        q={q}
+        from={from}
+        to={to}
+        rows={[]}
+        page={1}
+        totalPages={1}
+        totalRows={0}
+        mekanikFilter={mekanikFilter}
+        error={dateError}
+      />
+    );
+  }
 
   const {
-    data: bappList,
+    data: documents,
     count,
     error,
   } = await query.range(start, end);
@@ -186,9 +264,8 @@ export default async function HistoryPage({
     Math.ceil(totalRows / PAGE_SIZE)
   );
 
-  // Kembali ke halaman yang tersedia apabila
-  // halaman aktif sudah tidak memiliki dokumen.
-
+  // Jika halaman tidak lagi tersedia, misalnya
+  // karena dokumen terakhir telah dihapus.
   if (
     page > 1 &&
     (
@@ -196,287 +273,85 @@ export default async function HistoryPage({
       error?.code === 'PGRST103'
     )
   ) {
+    const search = new URLSearchParams();
+
+    if (type === 'mar') {
+      search.set('type', 'mar');
+    }
+
+    if (status) search.set('status', status);
+    if (q) search.set('q', q);
+    if (from) search.set('from', from);
+    if (to) search.set('to', to);
+
+    if (mekanikId) {
+      search.set('mekanik', mekanikId);
+    }
+
+    search.set(
+      'page',
+      String(count === null ? 1 : totalPages)
+    );
+
     redirect(
-      buildHref(
-        status,
-        q,
-        type,
-        count === null ? 1 : totalPages
-      )
+      '/admin/history?' + search.toString()
     );
   }
 
   if (error) {
     console.error(
-      'Gagal mengambil history mekanik:',
+      'Gagal mengambil history admin:',
       error.message
     );
   }
 
-  const documents = bappList ?? [];
+  const result = (
+    documents ?? []
+  ) as unknown as HistoryDocument[];
 
-  const firstRow =
-    documents.length > 0
-      ? start + 1
-      : 0;
+  const rows: AdminBappRow[] = result.map(
+    (doc) => {
+      const owner = Array.isArray(doc.owner)
+        ? doc.owner[0]
+        : doc.owner;
 
-  const lastRow =
-    documents.length > 0
-      ? start + documents.length
-      : 0;
+      return {
+        id: doc.id,
+        unit_model: doc.unit_model,
+        nama_customer: doc.nama_customer,
 
-  return (
-    <div className="app-shell">
-      <AppHeader>
-        <h1 className="history__title">
-          History {label}
-        </h1>
+        status:
+          doc.status === 'reviewed'
+            ? 'completed'
+            : doc.status,
 
-        <form
-          className="history__search"
-          method="get"
-          action="/history"
-        >
-          {status && (
-            <input
-              type="hidden"
-              name="status"
-              value={status}
-            />
-          )}
+        created_at: doc.created_at,
+        workDate: doc.work_date,
+        woNumber: doc.wo_number ?? null,
 
-          {type === 'mar' && (
-            <input
-              type="hidden"
-              name="type"
-              value="mar"
-            />
-          )}
-
-          <button
-            type="submit"
-            className="history__search-btn"
-            aria-label="Cari"
-          >
-            <SearchIcon />
-          </button>
-
-          <input
-            className="history__search-input"
-            type="text"
-            name="q"
-            defaultValue={q}
-            placeholder="Cari berdasarkan unit atau vendor"
-            maxLength={100}
-            aria-label="Cari dokumen"
-          />
-        </form>
-      </AppHeader>
-
-      <main className="history">
-        <div className="history__inner">
-
-          {/* Pilihan jenis dokumen */}
-
-          <DocTypeToggle
-            active={type}
-            hrefFor={(t) =>
-              buildHref(status, q, t)
-            }
-          />
-
-          {/* Filter status */}
-
-          <div className="history__filters">
-            {FILTERS.map((f) => {
-              const isActive =
-                status === f.value;
-
-              return (
-                <a
-                  key={f.label}
-                  href={buildHref(
-                    f.value,
-                    q,
-                    type
-                  )}
-                  className={
-                    isActive
-                      ? 'filter-pill filter-pill--active'
-                      : 'filter-pill'
-                  }
-                >
-                  {f.label}
-                </a>
-              );
-            })}
-          </div>
-
-          {/* Informasi jumlah dokumen */}
-
-          {!error && (
-            <p className="admin-history__count">
-              Menampilkan {firstRow}–{lastRow} dari{' '}
-              {totalRows} dokumen {label}
-            </p>
-          )}
-
-          {error && (
-            <p
-              className="admin-history__error"
-              role="alert"
-            >
-              Gagal memuat dokumen.
-              Silakan coba kembali.
-            </p>
-          )}
-
-          {/* Daftar dokumen */}
-
-          <div className="history__list">
-            {documents.map((bapp) => (
-              <BappCard
-                key={bapp.id}
-                bapp={bapp}
-                kind={type}
-                allowDeleteDraft
-              />
-            ))}
-          </div>
-
-          {!error && documents.length === 0 && (
-            <p className="history__empty">
-              Tidak ada {label} ditemukan
-            </p>
-          )}
-
-          {/* Pagination */}
-
-          {!error && (
-            <nav
-              className="admin-pagination"
-              aria-label="Navigasi halaman dokumen"
-            >
-              {page > 1 ? (
-                <a
-                  href={buildHref(
-                    status,
-                    q,
-                    type,
-                    page - 1
-                  )}
-                  className="admin-pagination__button"
-                  aria-label="Halaman sebelumnya"
-                >
-                  <ChevronLeft />
-                  Sebelumnya
-                </a>
-              ) : (
-                <span
-                  className="admin-pagination__button admin-pagination__button--disabled"
-                  aria-disabled="true"
-                >
-                  <ChevronLeft />
-                  Sebelumnya
-                </span>
-              )}
-
-              <span className="admin-pagination__info">
-                {page} / {totalPages}
-              </span>
-
-              {page < totalPages ? (
-                <a
-                  href={buildHref(
-                    status,
-                    q,
-                    type,
-                    page + 1
-                  )}
-                  className="admin-pagination__button"
-                  aria-label="Halaman berikutnya"
-                >
-                  Berikutnya
-                  <ChevronRight />
-                </a>
-              ) : (
-                <span
-                  className="admin-pagination__button admin-pagination__button--disabled"
-                  aria-disabled="true"
-                >
-                  Berikutnya
-                  <ChevronRight />
-                </span>
-              )}
-            </nav>
-          )}
-        </div>
-
-        <div className="history__footer">
-          <Image
-            src="/moving-as-one.png"
-            alt="Moving as one"
-            width={190}
-            height={56}
-          />
-        </div>
-      </main>
-
-      <BottomNav active="history" />
-    </div>
+        mekanikName:
+          owner?.name ?? 'Mekanik',
+      };
+    }
   );
-}
 
-function SearchIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="11" cy="11" r="7" />
-      <path d="M20 20l-4-4" />
-    </svg>
-  );
-}
-
-function ChevronLeft() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m15 18-6-6 6-6" />
-    </svg>
-  );
-}
-
-function ChevronRight() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m9 18 6-6-6-6" />
-    </svg>
+    <AdminHistoryView
+      type={type}
+      status={status}
+      q={q}
+      from={from}
+      to={to}
+      rows={rows}
+      page={page}
+      totalPages={totalPages}
+      totalRows={totalRows}
+      mekanikFilter={mekanikFilter}
+      error={
+        error
+          ? 'Gagal memuat dokumen. Silakan coba kembali.'
+          : null
+      }
+    />
   );
 }
